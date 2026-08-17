@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>设置 - EasyAsk</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px; }
+    .row { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+    #box { border: 2px dashed #999; border-radius: 6px; padding: 12px 16px;
+           min-width: 200px; text-align: center; font-size: 16px; }
+    button { padding: 6px 16px; cursor: pointer; }
+    #msg { color: #666; min-height: 20px; }
+  </style>
+</head>
+<body>
+  <h2>设置快捷键</h2>
+  <div class="row">
+    <div id="box">按新的组合键…</div>
+    <button id="save">保存</button>
+  </div>
+  <div id="msg"></div>
+  <script>
+    const box = document.getElementById('box');
+    const msg = document.getElementById('msg');
+    let combo = '';
+
+    async function getShortcut() {
+      return await window.__TAURI__.core.invoke('get_shortcut');
+    }
+
+    window.addEventListener('keydown', (e) => {
+      e.preventDefault();
+      const mods = [];
+      if (e.ctrlKey) mods.push('Ctrl');
+      if (e.altKey) mods.push('Alt');
+      if (e.shiftKey) mods.push('Shift');
+      const key = e.key;
+      if (['Control', 'Alt', 'Shift', 'Meta'].includes(key)) return;
+      combo = mods.concat([key.toUpperCase()]).join('+');
+      box.textContent = combo;
+    });
+
+    document.getElementById('save').addEventListener('click', async () => {
+      if (!combo) { msg.textContent = '请先按一组组合键'; return; }
+      try {
+        const ok = await window.__TAURI__.core.invoke('save_shortcut', { shortcut: combo });
+        msg.textContent = ok;
+      } catch (err) {
+        msg.textContent = '保存失败: ' + err;
+      }
+    });
+
+    getShortcut().then((s) => { box.textContent = s; });
+  </script>
+</body>
+</html>

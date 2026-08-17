@@ -33,6 +33,25 @@ fn register_shortcut(app: &AppHandle, shortcut: Shortcut) {
     }
 }
 
+#[tauri::command]
+fn get_shortcut(app: AppHandle) -> String {
+    let cfg = Config::load(&app.path().app_config_dir().unwrap());
+    cfg.shortcut
+}
+
+#[tauri::command]
+fn save_shortcut(app: AppHandle, shortcut: String) -> Result<String, String> {
+    let s: Shortcut = shortcut
+        .parse()
+        .map_err(|e| format!("快捷键格式无效: {e}，请用 Ctrl+Alt+X 形式"))?;
+    let dir = app.path().app_config_dir().unwrap();
+    let mut cfg = Config::load(&dir);
+    cfg.shortcut = shortcut;
+    cfg.save(&dir);
+    register_shortcut(&app, s);
+    Ok("已保存".into())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -71,7 +90,22 @@ pub fn run() {
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "toggle" => toggle_main(app),
-                    "settings" => {}
+                    "settings" => {
+                        use tauri::{WebviewUrl, WebviewWindowBuilder};
+                        if app.get_webview_window("settings").is_none() {
+                            let _ = WebviewWindowBuilder::new(
+                                app,
+                                "settings",
+                                WebviewUrl::App("settings.html".into()),
+                            )
+                            .title("EasyAsk 设置")
+                            .inner_size(420.0, 220.0)
+                            .build();
+                        } else {
+                            let _ = app.get_webview_window("settings").unwrap().show();
+                            let _ = app.get_webview_window("settings").unwrap().set_focus();
+                        }
+                    }
                     "autostart" => {
                         use tauri_plugin_autostart::ManagerExt;
                         let enabled = app.autolaunch().is_enabled().unwrap_or(false);
@@ -97,6 +131,7 @@ pub fn run() {
                 }
             }
         })
+        .invoke_handler(tauri::generate_handler![get_shortcut, save_shortcut])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
