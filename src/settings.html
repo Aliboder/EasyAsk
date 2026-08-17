@@ -30,14 +30,17 @@
 
     window.addEventListener('keydown', (e) => {
       e.preventDefault();
-      const mods = [];
-      if (e.ctrlKey) mods.push('Ctrl');
-      if (e.altKey) mods.push('Alt');
-      if (e.shiftKey) mods.push('Shift');
+      if (e.repeat) return;
       const key = e.key;
-      if (['Control', 'Alt', 'Shift', 'Meta'].includes(key)) return;
+      if (['Control', 'Alt', 'Shift', 'Meta'].includes(key) || key.length > 1) return;
+      const mods = [];
+      if (e.getModifierState('Control')) mods.push('Ctrl');
+      if (e.getModifierState('Alt')) mods.push('Alt');
+      if (e.getModifierState('Shift')) mods.push('Shift');
+      if (mods.length === 0) { msg.textContent = '需包含至少一个修饰键（Ctrl/Alt/Shift）'; return; }
       combo = mods.concat([key.toUpperCase()]).join('+');
       box.textContent = combo;
+      msg.textContent = '';
     });
 
     document.getElementById('save').addEventListener('click', async () => {
