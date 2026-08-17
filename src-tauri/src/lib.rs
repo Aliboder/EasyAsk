@@ -8,16 +8,40 @@ use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Manager, WindowEvent};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutEvent, ShortcutState};
 
+fn unload_delay(app: &AppHandle) -> u64 {
+    let cfg = Config::load(&app.path().app_config_dir().unwrap());
+    cfg.unload_delay_secs.max(10)
+}
+
+fn schedule_unload(app: &AppHandle) {
+    let handle = app.clone();
+    let delay = unload_delay(app);
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_secs(delay)).await;
+        if let Some(win) = handle.get_webview_window("main") {
+            if !win.is_visible().unwrap_or(false) {
+                let _ = win.navigate("about:blank".parse().unwrap());
+            }
+        }
+    });
+}
+
 fn toggle_main(app: &AppHandle) {
     if let Some(win) = app.get_webview_window("main") {
         if win.is_visible().unwrap_or(false) {
             let _ = win.set_always_on_top(false);
-            let _ = win.navigate("about:blank".parse().unwrap());
             let _ = win.hide();
+            schedule_unload(app);
         } else {
             let _ = win.set_always_on_top(true);
             let _ = win.show();
-            load_main(&win);
+            let is_blank = win
+                .url()
+                .map(|u| u.as_str() == "about:blank")
+                .unwrap_or(false);
+            if is_blank {
+                load_main(&win);
+            }
             let _ = win.set_focus();
         }
     }
@@ -51,6 +75,24 @@ fn save_shortcut(app: AppHandle, shortcut: String) -> Result<String, String> {
     cfg.shortcut = shortcut;
     cfg.save(&dir);
     register_shortcut(&app, s);
+    Ok("已保存".into())
+}
+
+#[tauri::command]
+fn get_delay(app: AppHandle) -> u64 {
+    let cfg = Config::load(&app.path().app_config_dir().unwrap());
+    cfg.unload_delay_secs / 60
+}
+
+#[tauri::command]
+fn save_delay(app: AppHandle, minutes: u64) -> Result<String, String> {
+    if !(1..=120).contains(&minutes) {
+        return Err("延迟需在 1~120 分钟之间".into());
+    }
+    let dir = app.path().app_config_dir().unwrap();
+    let mut cfg = Config::load(&dir);
+    cfg.unload_delay_secs = minutes * 60;
+    cfg.save(&dir);
     Ok("已保存".into())
 }
 
@@ -162,10 +204,17 @@ pub fn run() {
                 if let WindowEvent::CloseRequested { api, .. } = event {
                     api.prevent_close();
                     let _ = window.hide();
+                    schedule_unload(window.app_handle());
                 }
             }
         })
-        .invoke_handler(tauri::generate_handler![get_shortcut, save_shortcut, retry_load])
+        .invoke_handler(tauri::generate_handler![
+            get_shortcut,
+            save_shortcut,
+            get_delay,
+            save_delay,
+            retry_load
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
