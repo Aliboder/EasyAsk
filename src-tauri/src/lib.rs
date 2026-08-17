@@ -169,17 +169,26 @@ pub fn run() {
                     "settings" => {
                         use tauri::{WebviewUrl, WebviewWindowBuilder};
                         if app.get_webview_window("settings").is_none() {
-                            let _ = WebviewWindowBuilder::new(
+                            match WebviewWindowBuilder::new(
                                 app,
                                 "settings",
                                 WebviewUrl::App("settings.html".into()),
                             )
                             .title("EasyAsk 设置")
-                            .inner_size(420.0, 220.0)
-                            .build();
+                            .inner_size(420.0, 280.0)
+                            .always_on_top(true)
+                            .build()
+                            {
+                                Ok(w) => {
+                                    let _ = w.set_focus();
+                                }
+                                Err(e) => eprintln!("设置窗口创建失败: {e}"),
+                            }
                         } else {
-                            let _ = app.get_webview_window("settings").unwrap().show();
-                            let _ = app.get_webview_window("settings").unwrap().set_focus();
+                            let w = app.get_webview_window("settings").unwrap();
+                            let _ = w.set_always_on_top(true);
+                            let _ = w.show();
+                            let _ = w.set_focus();
                         }
                     }
                     "autostart" => {
