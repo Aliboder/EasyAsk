@@ -3,6 +3,8 @@ mod config;
 use std::str::FromStr;
 
 use config::Config;
+use tauri::menu::{CheckMenuItem, Menu, MenuItem};
+use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Manager, WindowEvent};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutEvent, ShortcutState};
 
@@ -43,6 +45,24 @@ pub fn run() {
                 .parse()
                 .unwrap_or_else(|_| Shortcut::from_str("Ctrl+Alt+Q").unwrap());
             register_shortcut(app.handle(), shortcut);
+
+            let toggle_item = MenuItem::with_id(app, "toggle", "显示/隐藏", true, None::<&str>)?;
+            let settings_item = MenuItem::with_id(app, "settings", "设置快捷键...", true, None::<&str>)?;
+            let autostart_item = CheckMenuItem::with_id(app, "autostart", "开机自启", true, false, None::<&str>)?;
+            let quit_item = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&toggle_item, &settings_item, &autostart_item, &quit_item])?;
+            TrayIconBuilder::with_id("main")
+                .icon(app.default_window_icon().unwrap().clone())
+                .menu(&menu)
+                .show_menu_on_left_click(false)
+                .on_menu_event(|app, event| match event.id.as_ref() {
+                    "toggle" => toggle_main(app),
+                    "settings" => {}
+                    "autostart" => {}
+                    "quit" => app.exit(0),
+                    _ => {}
+                })
+                .build(app)?;
             Ok(())
         })
         .on_window_event(|window, event| {
