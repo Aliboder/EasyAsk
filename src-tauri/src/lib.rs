@@ -52,6 +52,34 @@ fn save_shortcut(app: AppHandle, shortcut: String) -> Result<String, String> {
     Ok("已保存".into())
 }
 
+#[tauri::command]
+fn retry_load(app: AppHandle) {
+    if let Some(win) = app.get_webview_window("main") {
+        load_main(&win);
+    }
+}
+
+fn net_ok() -> bool {
+    use std::net::{TcpStream, ToSocketAddrs};
+    use std::time::Duration;
+    if let Ok(addrs) = ("chat.deepseek.com", 443).to_socket_addrs() {
+        for addr in addrs {
+            if TcpStream::connect_timeout(&addr, Duration::from_secs(3)).is_ok() {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+fn load_main(win: &tauri::WebviewWindow) {
+    if net_ok() {
+        let _ = win.navigate("https://chat.deepseek.com".parse().unwrap());
+    } else {
+        let _ = win.navigate("tauri://localhost/error.html".parse().unwrap());
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -72,6 +100,10 @@ pub fn run() {
                 .parse()
                 .unwrap_or_else(|_| Shortcut::from_str("Ctrl+Alt+Q").unwrap());
             register_shortcut(app.handle(), shortcut);
+
+            if let Some(win) = app.get_webview_window("main") {
+                load_main(&win);
+            }
 
             let toggle_item = MenuItem::with_id(app, "toggle", "显示/隐藏", true, None::<&str>)?;
             let settings_item = MenuItem::with_id(app, "settings", "设置快捷键...", true, None::<&str>)?;
@@ -131,7 +163,7 @@ pub fn run() {
                 }
             }
         })
-        .invoke_handler(tauri::generate_handler![get_shortcut, save_shortcut])
+        .invoke_handler(tauri::generate_handler![get_shortcut, save_shortcut, retry_load])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
