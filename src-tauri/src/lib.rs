@@ -124,6 +124,20 @@ fn load_main(win: &tauri::WebviewWindow) {
     }
 }
 
+fn debug_log(app: &AppHandle, msg: &str) {
+    use std::io::Write;
+    if let Ok(dir) = app.path().app_log_dir() {
+        let _ = std::fs::create_dir_all(&dir);
+        if let Ok(mut f) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(dir.join("easyask-debug.log"))
+        {
+            let _ = writeln!(f, "{}", msg);
+        }
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -168,7 +182,9 @@ pub fn run() {
                     "toggle" => toggle_main(app),
                     "settings" => {
                         use tauri::{WebviewUrl, WebviewWindowBuilder};
+                        debug_log(app, "settings: menu clicked");
                         if app.get_webview_window("settings").is_none() {
+                            debug_log(app, "settings: creating new window");
                             match WebviewWindowBuilder::new(
                                 app,
                                 "settings",
@@ -180,11 +196,13 @@ pub fn run() {
                             .build()
                             {
                                 Ok(w) => {
+                                    debug_log(app, "settings: window created OK");
                                     let _ = w.set_focus();
                                 }
-                                Err(e) => eprintln!("设置窗口创建失败: {e}"),
+                                Err(e) => debug_log(app, &format!("settings: create FAIL: {e}")),
                             }
                         } else {
+                            debug_log(app, "settings: window exists, showing");
                             let w = app.get_webview_window("settings").unwrap();
                             let _ = w.set_always_on_top(true);
                             let _ = w.show();

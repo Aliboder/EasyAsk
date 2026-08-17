@@ -14,8 +14,7 @@
         "title": "EasyAsk",
         "width": 720,
         "height": 560,
-        "resizable": true,
-        "additionalBrowserArgs": "--enable-features=msEdgeMemoryEfficiency"
+        "resizable": true
       }
     ],
     "security": {
