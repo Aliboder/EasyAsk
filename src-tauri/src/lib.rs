@@ -22,7 +22,7 @@ fn toggle_main(app: &AppHandle) {
 }
 
 fn register_shortcut(app: &AppHandle, shortcut: Shortcut) {
-    app.global_shortcut().unregister_all();
+    let _ = app.global_shortcut().unregister_all();
     let handler = |app: &AppHandle, _s: &Shortcut, e: ShortcutEvent| {
         if e.state == ShortcutState::Pressed {
             toggle_main(app);
@@ -36,6 +36,10 @@ fn register_shortcut(app: &AppHandle, shortcut: Shortcut) {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            toggle_main(app);
+        }))
+        .plugin(tauri_plugin_window_state::Builder::default().build())
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             None,
