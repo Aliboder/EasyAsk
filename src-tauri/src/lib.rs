@@ -12,10 +12,12 @@ fn toggle_main(app: &AppHandle) {
     if let Some(win) = app.get_webview_window("main") {
         if win.is_visible().unwrap_or(false) {
             let _ = win.set_always_on_top(false);
+            let _ = win.navigate("about:blank".parse().unwrap());
             let _ = win.hide();
         } else {
             let _ = win.set_always_on_top(true);
             let _ = win.show();
+            load_main(&win);
             let _ = win.set_focus();
         }
     }
