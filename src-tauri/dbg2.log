@@ -1,7 +1,0 @@
-EVENT [main]: Focused(true)
-EVENT [main]: Focused(false)
-TEMP DEBUG: single-instance callback (main thread?)
-TEMP DEBUG: created from callback, url=Ok(Url { scheme: "about", cannot_be_a_base: true, username: "", password: None, host: None, port: None, path: "blank", query: None, fragment: None })
-EVENT [settings]: Focused(true)
-TEMP DEBUG: 10s elapsed
-EVENT [settings]: Focused(false)
