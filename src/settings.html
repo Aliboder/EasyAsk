@@ -2,77 +2,269 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <title>设置 - EasyAsk</title>
+  <title>设置页面 - EasyAsk</title>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 24px; }
-    .row { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-    #box { border: 2px dashed #999; border-radius: 6px; padding: 12px 16px;
-           min-width: 200px; text-align: center; font-size: 16px; }
-    button { padding: 6px 16px; cursor: pointer; }
-    #msg { color: #666; min-height: 20px; }
+    :root {
+      --bg: #0e1116;
+      --card: #161b23;
+      --border: #262e3c;
+      --text: #e8ecf3;
+      --muted: #8a93a6;
+      --accent: #4d6bfe;
+      --accent-soft: rgba(77, 107, 254, 0.16);
+      --ok: #34d399;
+      --err: #f87171;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+      padding: 22px 24px;
+      user-select: none;
+      overflow: hidden;
+      background-image:
+        radial-gradient(560px 200px at 90% -10%, rgba(77, 107, 254, 0.16), transparent),
+        radial-gradient(420px 180px at -10% 110%, rgba(34, 211, 238, 0.08), transparent);
+    }
+    header { margin-bottom: 18px; }
+    h1 {
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    h1::before {
+      content: "";
+      width: 4px;
+      height: 17px;
+      border-radius: 2px;
+      background: linear-gradient(180deg, var(--accent), #22d3ee);
+    }
+    header p { font-size: 12px; color: var(--muted); margin-top: 5px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 16px 14px;
+      margin-bottom: 12px;
+      animation: rise 0.35s ease both;
+    }
+    .card:nth-child(2) { animation-delay: 0.06s; }
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: none; }
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 11px;
+    }
+    .card-head label { font-size: 13px; font-weight: 600; }
+    .card-head label span {
+      color: var(--muted);
+      font-weight: 400;
+      font-size: 11px;
+      margin-left: 6px;
+    }
+    .save-btn {
+      font-size: 12px;
+      color: var(--accent);
+      background: transparent;
+      border: 1px solid rgba(77, 107, 254, 0.45);
+      border-radius: 6px;
+      padding: 4px 13px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .save-btn:hover { background: var(--accent); color: #fff; }
+    .save-btn:active { transform: scale(0.96); }
+    #box {
+      border: 1.5px dashed #38425a;
+      border-radius: 8px;
+      padding: 10px 12px;
+      text-align: center;
+      font-size: 15px;
+      letter-spacing: 1.5px;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+    #box:hover { border-color: #4d5a78; }
+    #box.recording {
+      border-style: solid;
+      border-color: var(--accent);
+      color: var(--text);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 4px rgba(77, 107, 254, 0.14);
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      50% { box-shadow: 0 0 0 7px rgba(77, 107, 254, 0.08); }
+    }
+    #box .hint { font-size: 12px; letter-spacing: 0; color: #5f6a82; }
+    .delay-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    #delay {
+      flex: 1;
+      appearance: none;
+      height: 4px;
+      border-radius: 2px;
+      background: #2a3344;
+      outline: none;
+      cursor: pointer;
+    }
+    #delay::-webkit-slider-thumb {
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #0e1116;
+      box-shadow: 0 0 0 2px rgba(77, 107, 254, 0.35);
+      transition: transform 0.12s;
+    }
+    #delay::-webkit-slider-thumb:hover { transform: scale(1.15); }
+    #delayVal {
+      min-width: 74px;
+      text-align: right;
+      font-size: 13px;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    #delayVal b { color: var(--accent); font-weight: 600; }
+    #msg {
+      font-size: 12px;
+      min-height: 18px;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    #msg.ok { color: var(--ok); opacity: 1; }
+    #msg.err { color: var(--err); opacity: 1; }
   </style>
 </head>
 <body>
-  <h2>设置</h2>
-  <h3>快捷键</h3>
-  <div class="row">
-    <div id="box">按新的组合键…</div>
-    <button id="save">保存快捷键</button>
-  </div>
-  <h3>隐藏后释放内存延迟（分钟）</h3>
-  <div class="row">
-    <input type="number" id="delay" min="1" max="120" style="width: 80px; padding: 6px;" />
-    <button id="saveDelay">保存延迟</button>
-  </div>
+  <header>
+    <h1>设置页面</h1>
+    <p>呼出/隐藏窗口的快捷键与内存管理</p>
+  </header>
+
+  <section class="card">
+    <div class="card-head">
+      <label>呼出快捷键 <span>点击下方区域后按下组合键</span></label>
+      <button class="save-btn" id="save">保存快捷键</button>
+    </div>
+    <div id="box"><span class="hint">点击此处，按下组合键</span></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <label>释放内存延迟 <span>隐藏窗口后等待多久卸载页面</span></label>
+      <button class="save-btn" id="saveDelay">保存延迟</button>
+    </div>
+    <div class="delay-row">
+      <input type="range" id="delay" min="1" max="120" step="1" />
+      <span id="delayVal"><b>5</b> 分钟</span>
+    </div>
+  </section>
+
   <div id="msg"></div>
+
   <script>
     const box = document.getElementById('box');
     const msg = document.getElementById('msg');
     const delayInput = document.getElementById('delay');
+    const delayVal = document.getElementById('delayVal');
     let combo = '';
+    let recording = false;
 
-    async function getShortcut() {
-      return await window.__TAURI__.core.invoke('get_shortcut');
+    function setMsg(text, kind) {
+      msg.textContent = text;
+      msg.className = kind || '';
     }
 
+    function renderDelay() {
+      delayVal.innerHTML = '<b>' + delayInput.value + '</b> 分钟';
+    }
+
+    box.addEventListener('click', () => {
+      recording = true;
+      combo = '';
+      box.classList.add('recording');
+      box.innerHTML = '请按下组合键…';
+      setMsg('按 Ctrl / Alt / Shift 加任意键，Esc 取消');
+    });
+
     window.addEventListener('keydown', (e) => {
+      if (!recording) return;
       e.preventDefault();
       if (e.repeat) return;
+      if (e.key === 'Escape') {
+        recording = false;
+        combo = '';
+        box.classList.remove('recording');
+        box.innerHTML = '<span class="hint">点击此处，按下组合键</span>';
+        setMsg('已取消录制');
+        return;
+      }
       const key = e.key;
       if (['Control', 'Alt', 'Shift', 'Meta'].includes(key) || key.length > 1) return;
       const mods = [];
       if (e.getModifierState('Control')) mods.push('Ctrl');
       if (e.getModifierState('Alt')) mods.push('Alt');
       if (e.getModifierState('Shift')) mods.push('Shift');
-      if (mods.length === 0) { msg.textContent = '需包含至少一个修饰键（Ctrl/Alt/Shift）'; return; }
+      if (mods.length === 0) { setMsg('需包含至少一个修饰键（Ctrl/Alt/Shift）', 'err'); return; }
       combo = mods.concat([key.toUpperCase()]).join('+');
       box.textContent = combo;
-      msg.textContent = '';
+      box.classList.remove('recording');
+      recording = false;
+      setMsg('按 Ctrl + S 或点击"保存快捷键"确认');
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 's' && (e.getModifierState('Control') || e.getModifierState('Meta')) && combo) {
+        e.preventDefault();
+        document.getElementById('save').click();
+      }
     });
 
     document.getElementById('save').addEventListener('click', async () => {
-      if (!combo) { msg.textContent = '请先按一组组合键'; return; }
+      if (!combo) { setMsg('请先按下新的组合键', 'err'); return; }
       try {
         const ok = await window.__TAURI__.core.invoke('save_shortcut', { shortcut: combo });
-        msg.textContent = ok;
+        setMsg(ok, 'ok');
       } catch (err) {
-        msg.textContent = '保存失败: ' + err;
+        setMsg('保存失败: ' + err, 'err');
       }
     });
 
     document.getElementById('saveDelay').addEventListener('click', async () => {
       const minutes = parseInt(delayInput.value, 10);
-      if (!minutes) { msg.textContent = '请输入 1~120 之间的分钟数'; return; }
+      if (!minutes) { setMsg('请输入 1~120 之间的分钟数', 'err'); return; }
       try {
         const ok = await window.__TAURI__.core.invoke('save_delay', { minutes });
-        msg.textContent = ok;
+        setMsg(ok, 'ok');
       } catch (err) {
-        msg.textContent = '保存失败: ' + err;
+        setMsg('保存失败: ' + err, 'err');
       }
     });
 
-    getShortcut().then((s) => { box.textContent = s; });
-    window.__TAURI__.core.invoke('get_delay').then((d) => { delayInput.value = d; });
+    window.__TAURI__.core.invoke('get_shortcut').then((s) => {
+      box.textContent = s;
+      box.classList.remove('recording');
+    });
+    window.__TAURI__.core.invoke('get_delay').then((d) => {
+      delayInput.value = d;
+      renderDelay();
+    });
+    delayInput.addEventListener('input', renderDelay);
   </script>
 </body>
 </html>

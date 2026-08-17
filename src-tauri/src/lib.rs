@@ -164,7 +164,7 @@ pub fn run() {
             }
 
             let toggle_item = MenuItem::with_id(app, "toggle", "显示/隐藏", true, None::<&str>)?;
-            let settings_item = MenuItem::with_id(app, "settings", "设置快捷键...", true, None::<&str>)?;
+            let settings_item = MenuItem::with_id(app, "settings", "设置...", true, None::<&str>)?;
             let autostart_item = CheckMenuItem::with_id(app, "autostart", "开机自启", true, false, None::<&str>)?;
             let autostart_enabled = {
                 use tauri_plugin_autostart::ManagerExt;
@@ -190,8 +190,8 @@ pub fn run() {
                                 "settings",
                                 WebviewUrl::App("settings.html".into()),
                             )
-                            .title("EasyAsk 设置")
-                            .inner_size(420.0, 280.0)
+.title("EasyAsk 设置")
+                                .inner_size(440.0, 330.0)
                             .always_on_top(true)
                             .build()
                             {
