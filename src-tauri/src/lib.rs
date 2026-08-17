@@ -36,6 +36,10 @@ fn register_shortcut(app: &AppHandle, shortcut: Shortcut) {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            None,
+        ))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .setup(|app| {
             let dir = app.path().app_config_dir().unwrap();
@@ -49,6 +53,12 @@ pub fn run() {
             let toggle_item = MenuItem::with_id(app, "toggle", "显示/隐藏", true, None::<&str>)?;
             let settings_item = MenuItem::with_id(app, "settings", "设置快捷键...", true, None::<&str>)?;
             let autostart_item = CheckMenuItem::with_id(app, "autostart", "开机自启", true, false, None::<&str>)?;
+            let autostart_enabled = {
+                use tauri_plugin_autostart::ManagerExt;
+                app.autolaunch().is_enabled().unwrap_or(false)
+            };
+            autostart_item.set_checked(autostart_enabled)?;
+            app.manage(autostart_item.clone());
             let quit_item = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&toggle_item, &settings_item, &autostart_item, &quit_item])?;
             TrayIconBuilder::with_id("main")
@@ -58,7 +68,17 @@ pub fn run() {
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "toggle" => toggle_main(app),
                     "settings" => {}
-                    "autostart" => {}
+                    "autostart" => {
+                        use tauri_plugin_autostart::ManagerExt;
+                        let enabled = app.autolaunch().is_enabled().unwrap_or(false);
+                        if enabled {
+                            let _ = app.autolaunch().disable();
+                        } else {
+                            let _ = app.autolaunch().enable();
+                        }
+                        let item = app.state::<CheckMenuItem<tauri::Wry>>();
+                        let _ = item.set_checked(!enabled);
+                    }
                     "quit" => app.exit(0),
                     _ => {}
                 })
